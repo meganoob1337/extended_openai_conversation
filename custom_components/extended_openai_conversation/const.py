@@ -261,7 +261,7 @@ CONF_REASONING_EFFORT = "reasoning_effort"
 CONF_EXTRA_BODY = "extra_body"
 DEFAULT_REASONING_EFFORT = "low"
 DEFAULT_EXTRA_BODY = ""
-REASONING_EFFORT_OPTIONS = ["low", "medium", "high"]
+REASONING_EFFORT_OPTIONS = ["none", "low", "medium", "high"]
 
 SERVICE_QUERY_IMAGE = "query_image"
 
@@ -296,6 +296,21 @@ MODEL_CONFIG_PATTERNS = [
             "supports_max_completion_tokens": True,
             "supports_reasoning_effort": True,
             "supports_service_tier": True,
+        },
+    },
+    # Local OpenAI-compatible reasoning models and llama-swap selectors
+    # (e.g. the "homeassistant" warm selector routing to Muse/Qwen).
+    # These backends accept max_tokens/top_p/temperature alongside
+    # reasoning_effort, unlike the hosted reasoning models above.
+    {
+        "pattern": r"^homeassistant$|^muse-|^qwen[34]",
+        "config": {
+            "supports_top_p": True,
+            "supports_temperature": True,
+            "supports_max_tokens": True,
+            "supports_max_completion_tokens": False,
+            "supports_reasoning_effort": True,
+            "supports_service_tier": False,
         },
     },
 ]

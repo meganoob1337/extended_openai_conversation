@@ -301,6 +301,7 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
         # {"enable_thinking": false}} to disable Qwen3 reasoning, or
         # {"cache_prompt": true} for llama.cpp prompt caching. Value is a
         # Jinja-templatable JSON string; empty string disables.
+        extra_body: dict[str, Any] = {}
         extra_body_raw = options.get(CONF_EXTRA_BODY, DEFAULT_EXTRA_BODY) or ""
         if extra_body_raw.strip():
             try:
@@ -308,9 +309,24 @@ class ExtendedOpenAIBaseLLMEntity(Entity):
                     parse_result=False
                 )
                 if rendered.strip():
-                    api_kwargs["extra_body"] = json.loads(rendered)
+                    extra_body = json.loads(rendered)
             except (TemplateError, json.JSONDecodeError) as err:
                 _LOGGER.warning("Invalid extra_body for %s, ignoring: %s", model, err)
+
+        # reasoning_effort "none" also disables thinking via the
+        # backend-specific extra_body spellings: Qwen-style templates
+        # (chat_template_kwargs) and the OpenAI-style thinking object.
+        # Local backends vary in which one they honor, so send both.
+        if api_kwargs.get("reasoning_effort") == "none":
+            chat_template_kwargs = extra_body.get("chat_template_kwargs")
+            if not isinstance(chat_template_kwargs, dict):
+                chat_template_kwargs = {}
+                extra_body["chat_template_kwargs"] = chat_template_kwargs
+            chat_template_kwargs["enable_thinking"] = False
+            extra_body["thinking"] = {"type": "disabled"}
+
+        if extra_body:
+            api_kwargs["extra_body"] = extra_body
 
         # Add structured output format if provided
         if structure is not None:
